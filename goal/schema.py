@@ -1,3 +1,5 @@
+from pydantic import NaiveDatetime
+
 from common import RequestModel, ResponseModel, Title
 from condition.schema import ConditionExpression
 
@@ -26,3 +28,6 @@ class GoalResponse(ResponseModel):
     is_completed: bool
     attribute_values: dict[int, AttributeValue]
     required_condition: ConditionExpression | None
+    # 이 목표에 등록한 첫 일정의 시작과 마지막 일정의 끝. 하위 목표의 일정은 포함하지 않는다.
+    first_start_at: NaiveDatetime | None
+    last_end_at: NaiveDatetime | None

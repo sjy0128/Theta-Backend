@@ -15,7 +15,7 @@ class ScheduleApiTest(ApiTestCase):
             (0, '16:00', '18:00', library), (0, '18:00', '24:00', dormitory), (1, '00:00', '01:00', dormitory)
         ):
             self.post(
-                '/timetable/weekly', weekday=weekday, start_time=start, end_time=end,
+                '/timetable/weekly', weekdays=[weekday], start_time=start, end_time=end,
                 environment_id=environment['environment_id']
             )
         category = self.post('/categories', name='실기 공부')
@@ -34,6 +34,9 @@ class ScheduleApiTest(ApiTestCase):
         first = self.post('/schedules', **self.body('2027-01-04T20:00', '2027-01-04T21:00'))
         second = self.post('/schedules', **self.body('2027-01-11T20:00', '2027-01-11T21:00'))
 
+        goal = self.get('/goals')[0]
+        self.assertEqual(goal['first_start_at'], '2027-01-04T20:00:00')
+        self.assertEqual(goal['last_end_at'], '2027-01-11T21:00:00')
         self.assertEqual(self.schedules(), [first])
         self.assertEqual(self.schedules(end='2027-01-11'), [first, second])
 

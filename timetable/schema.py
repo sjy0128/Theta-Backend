@@ -33,6 +33,9 @@ class TimeRangeRequest(RequestModel):
 class WeeklyTimetableRequest(TimeRangeRequest):
     weekday: int = Field(ge=0, le=6)
 
+class WeeklyTimetableCreateRequest(TimeRangeRequest):
+    weekdays: set[Annotated[int, Field(ge=0, le=6)]] = Field(min_length=1)
+
 class TimetableExceptionRequest(TimeRangeRequest):
     exception_date: date
 

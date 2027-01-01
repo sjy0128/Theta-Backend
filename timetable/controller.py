@@ -8,7 +8,7 @@ from schedule.impact import ScheduleAction
 from timetable import repository, service
 from timetable.schema import (
     AvailableTimeResponse, TimetableBlockResponse, TimetableExceptionRequest,
-    TimetableExceptionResponse, WeeklyTimetableRequest, WeeklyTimetableResponse
+    TimetableExceptionResponse, WeeklyTimetableCreateRequest, WeeklyTimetableRequest, WeeklyTimetableResponse
 )
 
 router = APIRouter(prefix="/timetable", tags=["Timetable"])
@@ -25,18 +25,19 @@ def get_available_times(goal_id: int, start_date: date, end_date: date, db: Sess
 def get_weekly(db: Session = Depends(get_db)):
     return repository.find_weekly(db)
 
-@router.post("/weekly", response_model=WeeklyTimetableResponse, status_code=201)
+@router.post("/weekly", response_model=list[WeeklyTimetableResponse], status_code=201)
 def create_weekly(
-    request: WeeklyTimetableRequest, schedule_action: ScheduleAction | None = None, db: Session = Depends(get_db)
+    request: WeeklyTimetableCreateRequest, schedule_action: ScheduleAction | None = None,
+    db: Session = Depends(get_db)
 ):
-    return service.save_weekly(db, request, schedule_action)
+    return service.create_weekly(db, request, schedule_action)
 
 @router.put("/weekly/{weekly_timetable_id}", response_model=WeeklyTimetableResponse)
 def update_weekly(
     weekly_timetable_id: int, request: WeeklyTimetableRequest,
     schedule_action: ScheduleAction | None = None, db: Session = Depends(get_db)
 ):
-    return service.save_weekly(db, request, schedule_action, weekly_timetable_id)
+    return service.update_weekly(db, weekly_timetable_id, request, schedule_action)
 
 @router.delete("/weekly/{weekly_timetable_id}", status_code=204)
 def delete_weekly(

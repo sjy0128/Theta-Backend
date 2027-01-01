@@ -27,10 +27,11 @@ class TimetableApiTest(ApiTestCase):
         return self.post('/goals', title=title, category_id=self.category_id, required_condition=expression)
 
     def create_weekly(self, start, end, environment, status=201, weekday=0):
-        return self.post(
-            '/timetable/weekly', status, weekday=weekday, start_time=start, end_time=end,
+        rows = self.post(
+            '/timetable/weekly', status, weekdays=[weekday], start_time=start, end_time=end,
             environment_id=environment['environment_id']
         )
+        return rows[0] if status == 201 else rows
 
     def create_exception(self, start, end, environment, status=201, day=MONDAY):
         return self.post(
@@ -140,3 +141,14 @@ class TimetableApiTest(ApiTestCase):
         self.delete(path)
         self.post('/environments', 422, name='교실', condition_ids=[999])
         self.post('/environments', 409, name='버스')
+
+    def test_several_weekdays_are_registered_together(self):
+        body = {'start_time': '12:00', 'end_time': '13:00', 'environment_id': self.bus['environment_id']}
+        rows = self.post('/timetable/weekly', weekdays=[4, 0, 1, 2, 3, 0], **body)
+        self.assertEqual([row['weekday'] for row in rows], [0, 1, 2, 3, 4])
+
+        # 금요일이 겹치므로 토요일도 등록되지 않는다.
+        detail = self.post('/timetable/weekly', 409, weekdays=[4, 5], **body)['detail']
+        self.assertEqual(detail, '이미 등록한 금요일 12:00~13:00 구간과 겹칩니다.')
+        self.assertNotIn(5, [row['weekday'] for row in self.get('/timetable/weekly')])
+        self.post('/timetable/weekly', 422, weekdays=[], **body)

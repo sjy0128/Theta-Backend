@@ -6,7 +6,10 @@ from condition.service import to_stored_expression
 from goal import attribute_value, repository
 from goal.model import Goal, GoalAttributeValue
 
-def to_response(db, goal):
+def to_response(db, goal, periods=None):
+    if periods is None:
+        periods = repository.find_schedule_periods(db)
+    first_start_at, last_end_at = periods.get(goal.goal_id, (None, None))
     return {
         'goal_id': goal.goal_id,
         'category_id': goal.category_id,
@@ -19,7 +22,9 @@ def to_response(db, goal):
                 db.get(Attribute, row.attribute_id).attr_type, row.value
             )
             for row in goal.attribute_values
-        }
+        },
+        'first_start_at': first_start_at,
+        'last_end_at': last_end_at
     }
 
 def serialize_values(category, values):
@@ -49,7 +54,8 @@ def check_parent(db, parent_goal_id, goal_id=None):
         parent_goal_id = get_or_404(db, Goal, parent_goal_id, '상위 목표').parent_goal_id
 
 def get_goals(db):
-    return [to_response(db, goal) for goal in repository.find_all(db)]
+    periods = repository.find_schedule_periods(db)
+    return [to_response(db, goal, periods) for goal in repository.find_all(db)]
 
 def create_goal(db, request):
     category = get_or_404(db, Category, request.category_id, '분류')

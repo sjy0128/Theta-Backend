@@ -10,29 +10,44 @@ from timetable.model import TimetableException, WeeklyTimetable
 from timetable.query import check_date_range, get_blocks_by_date, get_conditions_by_environment
 from timetable.schema import format_clock
 
+WEEKDAYS = '월화수목금토일'
 SAVE_FAILED = '시간표를 저장하지 못했습니다.'
 
-def check_overlap(overlapping):
+def check_overlap(overlapping, day=''):
     if overlapping:
         start, end = format_clock(overlapping.start_minute), format_clock(overlapping.end_minute)
-        raise HTTPException(409, f'이미 등록한 {start}~{end} 구간과 겹칩니다.')
+        raise HTTPException(409, f'이미 등록한 {day}{start}~{end} 구간과 겹칩니다.')
 
-def save_weekly(db, request, schedule_action, weekly_timetable_id=None):
-    if weekly_timetable_id is None:
-        weekly = WeeklyTimetable()
-    else:
-        weekly = get_or_404(db, WeeklyTimetable, weekly_timetable_id, '반복 시간표')
+def check_weekly(db, weekday, request, excluded_id=None):
+    check_overlap(
+        repository.find_overlapping_weekly(db, weekday, request.start_time, request.end_time, excluded_id),
+        f'{WEEKDAYS[weekday]}요일 '
+    )
+
+def create_weekly(db, request, schedule_action):
+    """고른 요일을 한 번에 등록한다. 한 요일이라도 겹치면 모두 등록하지 않는다."""
     get_or_404(db, Environment, request.environment_id, '환경')
-    check_overlap(repository.find_overlapping_weekly(
-        db, request.weekday, request.start_time, request.end_time, weekly_timetable_id
-    ))
+    for weekday in sorted(request.weekdays):
+        check_weekly(db, weekday, request)
+
+    rows = [WeeklyTimetable(
+        weekday=weekday, start_minute=request.start_time, end_minute=request.end_time,
+        environment_id=request.environment_id
+    ) for weekday in sorted(request.weekdays)]
+    with apply_environment_change(db, schedule_action, SAVE_FAILED):
+        db.add_all(rows)
+    return rows
+
+def update_weekly(db, weekly_timetable_id, request, schedule_action):
+    weekly = get_or_404(db, WeeklyTimetable, weekly_timetable_id, '반복 시간표')
+    get_or_404(db, Environment, request.environment_id, '환경')
+    check_weekly(db, request.weekday, request, weekly_timetable_id)
 
     with apply_environment_change(db, schedule_action, SAVE_FAILED):
         weekly.weekday = request.weekday
         weekly.start_minute = request.start_time
         weekly.end_minute = request.end_time
         weekly.environment_id = request.environment_id
-        db.add(weekly)
     return weekly
 
 def delete_weekly(db, weekly_timetable_id, schedule_action):

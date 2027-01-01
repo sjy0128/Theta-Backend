@@ -17,7 +17,8 @@ class ScheduleImpactTest(ApiTestCase):
         self.dormitory = self.create_environment('기숙사', self.light, self.computer)
         self.library = self.create_environment('도서관', self.light)
         self.bus = self.create_environment('버스')
-        self.weekly = self.post('/timetable/weekly', **self.weekly_body(self.dormitory))
+        body = self.weekly_body(self.dormitory)
+        self.weekly = self.post('/timetable/weekly', weekdays=[body.pop('weekday')], **body)[0]
 
         category = self.post('/categories', name='공부')['category_id']
         practice = self.post(
