@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+SQLAlchemy>=2.0,<2.1
+PyMySQL
+python-dotenv

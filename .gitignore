@@ -1,0 +1,10 @@
+#== Develop Environment ==#
+.venv
+__pycache__
+.DS_Store
+
+#== Environment Variable ==#
+.env
+
+#== Database ==#
+*.db
