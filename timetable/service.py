@@ -82,6 +82,9 @@ def get_blocks_by_date(db, start_date, end_date):
     dates = [start_date + timedelta(days=i) for i in range((end_date - start_date).days + 1)]
     return {day: apply_exceptions(weekly[day.weekday()], exceptions[day]) for day in dates}
 
+def get_conditions_by_environment(db):
+    return defaultdict(set, repository.find_conditions_by_environment(db))
+
 def get_timetable(db, start_date, end_date):
     check_date_range(start_date, end_date)
     return [
@@ -92,7 +95,7 @@ def get_timetable(db, start_date, end_date):
 def get_available_times(db, goal_id, start_date, end_date):
     check_date_range(start_date, end_date)
     expression = get_or_404(db, Goal, goal_id, '목표').required_condition
-    conditions = defaultdict(set, repository.find_conditions_by_environment(db))
+    conditions = get_conditions_by_environment(db)
     return [
         {'date': day, 'start_minute': start, 'end_minute': end}
         for day, blocks in get_blocks_by_date(db, start_date, end_date).items()

@@ -44,3 +44,22 @@ def find_available_ranges(blocks, expression, conditions_by_environment):
         else:
             ranges.append((block.start_minute, block.end_minute))
     return ranges
+
+def find_unmet_ranges(blocks, expression, conditions_by_environment, start_minute, end_minute):
+    """지정한 구간에서 조건식을 만족하지 않는 부분을 환경과 함께 찾는다. 환경이 없는 부분은 None."""
+    if expression is None:
+        return []
+
+    unmet, cursor = [], start_minute
+    for block in blocks:
+        start, end = max(block.start_minute, start_minute), min(block.end_minute, end_minute)
+        if start >= end:
+            continue
+        if cursor < start:
+            unmet.append((cursor, start, None))
+        if not is_satisfied(expression, conditions_by_environment[block.environment_id]):
+            unmet.append((start, end, block.environment_id))
+        cursor = end
+    if cursor < end_minute:
+        unmet.append((cursor, end_minute, None))
+    return unmet
