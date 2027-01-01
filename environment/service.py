@@ -3,6 +3,7 @@ from fastapi import HTTPException
 from common import commit_or_409, get_or_404
 from environment import repository
 from environment.model import Environment
+from schedule.impact import apply_environment_change
 
 DUPLICATED = '같은 이름의 환경이 이미 있습니다.'
 IN_USE = '시간표에서 사용 중인 환경은 삭제할 수 없습니다.'
@@ -23,11 +24,12 @@ def create_environment(db, request):
     commit_or_409(db, DUPLICATED)
     return environment
 
-def update_environment(db, environment_id, request):
+def update_environment(db, environment_id, request, schedule_action):
     environment = get_or_404(db, Environment, environment_id, '환경')
-    environment.conditions = get_selected_conditions(db, request.condition_ids)
-    environment.name = request.name
-    commit_or_409(db, DUPLICATED)
+    conditions = get_selected_conditions(db, request.condition_ids)
+    with apply_environment_change(db, schedule_action, DUPLICATED):
+        environment.conditions = conditions
+        environment.name = request.name
     return environment
 
 def delete_environment(db, environment_id):

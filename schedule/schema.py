@@ -24,6 +24,12 @@ class ScheduleRequest(RequestModel):
             raise ValueError('종료 일시는 시작 일시보다 늦고 7일 이내여야 합니다.')
         return self
 
+class UnmetTimeResponse(ResponseModel):
+    start_at: NaiveDatetime
+    end_at: NaiveDatetime
+    environment: str | None
+    missing_conditions: list[str]
+
 class ScheduleResponse(ResponseModel):
     schedule_id: int
     goal_id: int | None
@@ -31,3 +37,4 @@ class ScheduleResponse(ResponseModel):
     start_at: NaiveDatetime
     end_at: NaiveDatetime
     is_completed: bool
+    unmet: list[UnmetTimeResponse]

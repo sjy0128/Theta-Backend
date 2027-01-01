@@ -14,3 +14,11 @@ def find_between(db, start_date, end_date):
         )
         .order_by(Schedule.start_at, Schedule.schedule_id)
     ).all()
+
+def find_remaining(db, now):
+    """아직 끝나지 않았고 완료하지 않은, 목표가 있는 일정을 찾는다."""
+    return db.scalars(
+        select(Schedule)
+        .where(Schedule.end_at > now, Schedule.is_completed.is_(False), Schedule.goal_id.is_not(None))
+        .order_by(Schedule.start_at, Schedule.schedule_id)
+    ).all()
